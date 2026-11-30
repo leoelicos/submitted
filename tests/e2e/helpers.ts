@@ -16,7 +16,9 @@ export async function expectNoAxeViolations(page: Page) {
 let counter = 0;
 export function uniqueName(prefix = 'e2e') {
   counter += 1;
-  return `${prefix}${Date.now().toString(36)}${counter}`.slice(0, 32);
+  // Workers share one database; add randomness so two workers can't collide.
+  const random = Math.random().toString(36).slice(2, 6);
+  return `${prefix}${Date.now().toString(36)}${random}${counter}`.slice(0, 32);
 }
 
 export async function signUp(page: Page, username = uniqueName()) {

@@ -297,6 +297,10 @@
   .tag {
     position: relative;
     z-index: 1;
+    /* 24px minimum target (WCAG 2.5.8) without changing the visual weight. */
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
     font-family: var(--font-mono);
     font-size: var(--step--1);
     color: var(--muted);
@@ -625,6 +629,8 @@
   }
   .field__label {
     font-weight: 650;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
   .field__hint,
   .field__counter {
@@ -633,6 +639,7 @@
   }
   .field__row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-s);
     align-items: baseline;

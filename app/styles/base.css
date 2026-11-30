@@ -51,6 +51,9 @@
     min-block-size: 100dvh;
     display: grid;
     grid-template-rows: auto 1fr auto;
+    /* minmax(0, …) stops long unbroken content widening the page (WCAG 1.4.10). */
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: break-word;
     font-family: var(--font-sans);
     font-size: var(--step-0);
     line-height: 1.6;
@@ -69,12 +72,17 @@
     line-height: 1.05;
     letter-spacing: -0.015em;
     text-wrap: balance;
+    /* User-written titles and usernames can be one long word; wrap them at 320px. */
+    overflow-wrap: anywhere;
   }
 
   p,
   li,
-  dd {
+  dd,
+  blockquote,
+  figcaption {
     text-wrap: pretty;
+    overflow-wrap: anywhere;
   }
 
   a {

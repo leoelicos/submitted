@@ -123,6 +123,12 @@
   .site-footer a {
     color: var(--ink);
   }
+  .site-footer ul a {
+    /* 24px minimum target (WCAG 2.5.8). */
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+  }
   .site-footer ul {
     display: flex;
     flex-wrap: wrap;

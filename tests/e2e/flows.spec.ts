@@ -1,12 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+import { seedPosts } from '../../app/lib/seed-data';
 import { signUp, uniqueName } from './helpers';
+
+async function expectAllSeedPosts(page: Page) {
+  const list = page.getByRole('list', { name: 'Latest posts' });
+  for (const post of seedPosts) {
+    await expect(list.getByRole('heading', { name: post.title, exact: true })).toBeVisible();
+  }
+}
 
 test('homepage lists the original posts and filters them', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Submitted!' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Latest posts' }).getByRole('article')).toHaveCount(
-    15,
-  );
+  // Other tests run in parallel against the same database and may add posts,
+  // so assert that every original post is listed rather than an exact count.
+  await expectAllSeedPosts(page);
 
   await page
     .getByRole('navigation', { name: 'Categories' })
@@ -19,9 +28,9 @@ test('homepage lists the original posts and filters them', async ({ page }) => {
   await page.getByRole('button', { name: 'Search' }).click();
   await expect(page).toHaveURL(/q=flex/);
   await page.getByRole('link', { name: 'Clear filters' }).first().click();
-  await expect(page.getByRole('list', { name: 'Latest posts' }).getByRole('article')).toHaveCount(
-    15,
-  );
+  // Other tests run in parallel against the same database and may add posts,
+  // so assert that every original post is listed rather than an exact count.
+  await expectAllSeedPosts(page);
 });
 
 test('posts are public; commenting asks you to log in and returns you', async ({ page }) => {
@@ -110,7 +119,8 @@ test('logout clears the session', async ({ page }) => {
 
 test('read-only JSON API keeps the original shape without leaking secrets', async ({ request }) => {
   const posts = await (await request.get('/api/blog')).json();
-  expect(posts).toHaveLength(15);
+  const titles = (posts as { title: string }[]).map((post) => post.title);
+  expect(titles).toEqual(expect.arrayContaining(seedPosts.map((post) => post.title)));
   expect(JSON.stringify(posts)).not.toContain('passwordHash');
   const missing = await request.get('/api/blog/9999');
   expect(missing.status()).toBe(404);
