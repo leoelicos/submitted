@@ -1,6 +1,8 @@
 # Submitted!
 
-**The Bootcamp Student Blog.** Read honest notes from every assignment in a full-stack coding bootcamp, then sign up to write your own posts and comment on others.
+**The Bootcamp Student Blog.** Live at **[submitted-teal.vercel.app](https://submitted-teal.vercel.app)**.
+
+Read honest notes from every assignment in a full-stack coding bootcamp, then sign up to write your own posts and comment on others.
 
 Originally built in 2022 as an Express + Handlebars + Sequelize MVC project. Rebuilt in 2026 as a server-rendered React app that is accessible by default, works without JavaScript, and runs with zero setup.
 
@@ -75,7 +77,8 @@ Target: **WCAG 2.2 AA**, and AAA (7:1) for body and secondary text in both theme
 - Visible focus rings, 24px+ targets, forced-colours support, no colour-only meaning.
 - `prefers-reduced-motion` turns off every animation and view transition.
 - Contrast is enforced in code: `tests/unit/contrast.test.ts` checks every token pair in light and dark.
-- axe-core runs on every page (light + dark, signed-in, error states) in CI.
+- axe-core runs on every page (light + dark, signed-in, error states) in CI, and again at 320px.
+- Reflow (WCAG 1.4.10) is tested at 320, 360, 390, 768, 1024 and 1280px on public and signed-in pages, including a 32-character username, a long unbroken title and a long URL in a post and a comment.
 
 ## Design
 
@@ -110,13 +113,22 @@ First-time Playwright setup: `npx playwright install chromium`.
 
 ## Deploy
 
-Any Node 22.22+ host works: `npm run build && npm start`.
+Any Node 24 host works: `npm run build && npm start`.
 
-**With a real database** (recommended): provision Postgres (for example Neon via the Vercel Marketplace), set `DATABASE_URL` and `SESSION_SECRET`, then run `npm run db:seed` once (it migrates first).
+**With a real database** (recommended): provision Postgres (for example Neon), then set `DATABASE_URL` and `SESSION_SECRET`. On its first request each server instance runs `bootstrapDatabase`: inside one transaction holding a Postgres advisory lock it applies any pending migrations and seeds the original posts if the database is empty. Concurrent cold starts wait on the lock and then find nothing to do, so a fresh database or a deploy with a new migration needs no manual step. `npm run db:seed` does the same from the command line.
 
 **Demo mode**: with no `DATABASE_URL` the server boots an in-memory PGlite seeded with the original posts. Great for previews; data resets whenever the instance restarts.
 
-**Vercel**: the `submitted` project (team `leoelicos-projects`) is connected to this repo and deploys with Vercel's zero-config React Router support: every PR gets a preview and `main` goes to production. Vercel's optional `@vercel/react-router` preset doesn't support React Router 8 yet ([vercel/vercel#16730](https://github.com/vercel/vercel/issues/16730)), so the build logs a "preset not detected" warning. That only skips per-route function config. `SESSION_SECRET` is set for Production and Preview. Until `DATABASE_URL` is added, deployments run in demo mode, and because functions are serverless, each instance has its own in-memory database: sign-ups and new posts are ephemeral and may not be visible from another instance.
+**Production (Vercel + Neon)**: the `submitted` Vercel project (team `leoelicos-projects`) is connected to this repo and deploys with Vercel's zero-config React Router support. `main` goes to production at [submitted-teal.vercel.app](https://submitted-teal.vercel.app); every PR gets a preview. Functions run in Sydney (`syd1`, see `vercel.json`) next to a free Neon Postgres project (`submitted`, AWS `ap-southeast-2`) using its pooled connection string.
+
+| Environment | `DATABASE_URL`            | `SESSION_SECRET` |
+| ----------- | ------------------------- | ---------------- |
+| Production  | Neon `submitted` (pooled) | set              |
+| Preview     | unset: demo mode (PGlite) | set              |
+
+Previews deliberately run in demo mode so test sign-ups never touch production data; because functions are serverless, each preview instance has its own in-memory database. Vercel's optional `@vercel/react-router` preset doesn't support React Router 8 yet ([vercel/vercel#16730](https://github.com/vercel/vercel/issues/16730)), so the build logs a "preset not detected" warning; that only skips per-route function config.
+
+The repo is still linked to an old Netlify site; `netlify.toml` tells it to skip builds.
 
 ## Project layout
 

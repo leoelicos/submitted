@@ -1,0 +1,4 @@
+# Submitted! is hosted on Vercel (see README → Deploy). This repo is still
+# linked to an old Netlify site; skip its builds instead of failing them.
+[build]
+ignore = "exit 0"
